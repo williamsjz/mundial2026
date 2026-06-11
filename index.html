@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<meta name="theme-color" content="#020617"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Quiniela 26"/>
+<meta name="description" content="Quiniela del Mundial 2026 con tus amigos"/>
+<title>Quiniela Mundial 2026</title>
+<link rel="manifest" href="manifest.json"/>
+<link rel="apple-touch-icon" href="icon-512.png"/>
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Poppins:wght@400;600;700;900&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:#020617;color:#e2e8f0;font-family:'Poppins',sans-serif;min-height:100vh;-webkit-tap-highlight-color:transparent;}
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;}
+input[type=number]{-moz-appearance:textfield;}
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:#334155;border-radius:4px;}
+.scrollbar-hide::-webkit-scrollbar{display:none;}
+.scrollbar-hide{-ms-overflow-style:none;scrollbar-width:none;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+.animate-fade-in{animation:fadeIn .35s ease-out forwards;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.5;}}
+.animate-pulse{animation:pulse 1.5s ease-in-out infinite;}
+@media(max-width:480px){nav span{display:none!important;}}
+button:focus-visible{outline:2px solid #22d3ee;outline-offset:2px;}
+input:focus{border-color:#22d3ee!important;box-shadow:0 0 0 2px rgba(34,211,238,.2)!important;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<script type="text/babel">
+const{useState,useEffect,useMemo}=React;
+
+/* ── DATA ── */
+const PHASES=[
+  {id:'GROUP',label:'Fase de Grupos'},
+  {id:'ROUND_32',label:'Ronda de 32'},
+  {id:'ROUND_16',label:'Octavos'},
+  {id:'QUARTER',label:'Cuartos'},
+  {id:'SEMI',label:'Semis'},
+  {id:'FINAL',label:'Final'}
+];
+const GROUPS=['A','B','C','D','E','F','G','H','I','J','K','L'];
+const TEAMS={
+  MX:{name:'México',flag:'🇲🇽'},ZA:{name:'Sudáfrica',flag:'🇿🇦'},KR:{name:'Corea del Sur',flag:'🇰🇷'},CZ:{name:'Rep. Checa',flag:'🇨🇿'},
+  BR:{name:'Brasil',flag:'🇧🇷'},MA:{name:'Marruecos',flag:'🇲🇦'},SQ:{name:'Escocia',flag:'🏴󠁧󠁢󠁳󠁣󠁴󠁿'},HT:{name:'Haití',flag:'🇭🇹'},
+  NL:{name:'Países Bajos',flag:'🇳🇱'},JP:{name:'Japón',flag:'🇯🇵'},SE:{name:'Suecia',flag:'🇸🇪'},TN:{name:'Túnez',flag:'🇹🇳'},
+  US:{name:'Estados Unidos',flag:'🇺🇸'},PY:{name:'Paraguay',flag:'🇵🇾'},AU:{name:'Australia',flag:'🇦🇺'},TR:{name:'Turquía',flag:'🇹🇷'},
+  BE:{name:'Bélgica',flag:'🇧🇪'},EG:{name:'Egipto',flag:'🇪🇬'},IR:{name:'Irán',flag:'🇮🇷'},NZ:{name:'Nueva Zelanda',flag:'🇳🇿'},
+  EN:{name:'Inglaterra',flag:'🏴󠁧󠁢󠁥󠁮󠁧󠁿'},HR:{name:'Croacia',flag:'🇭🇷'},GH:{name:'Ghana',flag:'🇬🇭'},PA:{name:'Panamá',flag:'🇵🇦'},
+  FR:{name:'Francia',flag:'🇫🇷'},SN:{name:'Senegal',flag:'🇸🇳'},IQ:{name:'Irak',flag:'🇮🇶'},NO:{name:'Noruega',flag:'🇳🇴'},
+  ES:{name:'España',flag:'🇪🇸'},CV:{name:'Cabo Verde',flag:'🇨🇻'},SA:{name:'Arabia Saudita',flag:'🇸🇦'},UY:{name:'Uruguay',flag:'🇺🇾'},
+  PT:{name:'Portugal',flag:'🇵🇹'},CD:{name:'R.D. Congo',flag:'🇨🇩'},UZ:{name:'Uzbekistán',flag:'🇺🇿'},CO:{name:'Colombia',flag:'🇨🇴'},
+  QA:{name:'Catar',flag:'🇶🇦'},CH:{name:'Suiza',flag:'🇨🇭'},CA:{name:'Canadá',flag:'🇨🇦'},BA:{name:'Bosnia-Herzeg.',flag:'🇧🇦'},
+  DE:{name:'Alemania',flag:'🇩🇪'},CW:{name:'Curazao',flag:'🇨🇼'},CI:{name:'Costa de Marfil',flag:'🇨🇮'},EC:{name:'Ecuador',flag:'🇪🇨'},
+  AR:{name:'Argentina',flag:'🇦🇷'},DZ:{name:'Argelia',flag:'🇩🇿'},AT:{name:'Austria',flag:'🇦🇹'},JO:{name:'Jordania',flag:'🇯🇴'}
+};
+
+const getFlagUrl=c=>{
+  if(!c||c.length>2)return'https://placehold.co/80x50?text=🏳️';
+  const m={SQ:'gb-sct',EN:'gb-eng'};
+  return`https://flagcdn.com/w160/${m[c]||c.toLowerCase()}.png`;
+};
+const getPlaceHolder=c=>{
+  if(!c)return'';
+  const t=c.charAt(0),v=c.substring(1);
+  if(t==='1')return`1° Grp ${v}`;
+  if(t==='2')return`2° Grp ${v}`;
+  if(t==='T')return`3° Cls ${v}`;
+  return c;
+};
+
+const matchupsRaw=[
+  {g:'A',h:'MX',a:'ZA',d:'11 Jun'},{g:'A',h:'KR',a:'CZ',d:'11 Jun'},
+  {g:'A',h:'MX',a:'KR',d:'18 Jun'},{g:'A',h:'CZ',a:'ZA',d:'18 Jun'},
+  {g:'A',h:'CZ',a:'MX',d:'24 Jun'},{g:'A',h:'ZA',a:'KR',d:'24 Jun'},
+  {g:'B',h:'BR',a:'MA',d:'12 Jun'},{g:'B',h:'SQ',a:'HT',d:'12 Jun'},
+  {g:'B',h:'BR',a:'HT',d:'19 Jun'},{g:'B',h:'SQ',a:'MA',d:'19 Jun'},
+  {g:'B',h:'SQ',a:'BR',d:'25 Jun'},{g:'B',h:'MA',a:'HT',d:'25 Jun'},
+  {g:'C',h:'NL',a:'JP',d:'13 Jun'},{g:'C',h:'SE',a:'TN',d:'13 Jun'},
+  {g:'C',h:'NL',a:'SE',d:'20 Jun'},{g:'C',h:'TN',a:'JP',d:'20 Jun'},
+  {g:'C',h:'TN',a:'NL',d:'26 Jun'},{g:'C',h:'JP',a:'SE',d:'26 Jun'},
+  {g:'D',h:'US',a:'PY',d:'12 Jun'},{g:'D',h:'AU',a:'TR',d:'12 Jun'},
+  {g:'D',h:'US',a:'AU',d:'19 Jun'},{g:'D',h:'TR',a:'PY',d:'19 Jun'},
+  {g:'D',h:'TR',a:'US',d:'25 Jun'},{g:'D',h:'PY',a:'AU',d:'25 Jun'},
+  {g:'E',h:'BE',a:'EG',d:'14 Jun'},{g:'E',h:'IR',a:'NZ',d:'14 Jun'},
+  {g:'E',h:'BE',a:'IR',d:'21 Jun'},{g:'E',h:'NZ',a:'EG',d:'21 Jun'},
+  {g:'E',h:'NZ',a:'BE',d:'27 Jun'},{g:'E',h:'EG',a:'IR',d:'27 Jun'},
+  {g:'F',h:'EN',a:'HR',d:'15 Jun'},{g:'F',h:'GH',a:'PA',d:'15 Jun'},
+  {g:'F',h:'EN',a:'GH',d:'21 Jun'},{g:'F',h:'PA',a:'HR',d:'21 Jun'},
+  {g:'F',h:'PA',a:'EN',d:'26 Jun'},{g:'F',h:'HR',a:'GH',d:'26 Jun'},
+  {g:'G',h:'FR',a:'SN',d:'11 Jun'},{g:'G',h:'IQ',a:'NO',d:'14 Jun'},
+  {g:'G',h:'FR',a:'IQ',d:'21 Jun'},{g:'G',h:'NO',a:'SN',d:'21 Jun'},
+  {g:'G',h:'NO',a:'FR',d:'26 Jun'},{g:'G',h:'SN',a:'IQ',d:'26 Jun'},
+  {g:'H',h:'ES',a:'CV',d:'16 Jun'},{g:'H',h:'SA',a:'UY',d:'16 Jun'},
+  {g:'H',h:'ES',a:'SA',d:'20 Jun'},{g:'H',h:'UY',a:'CV',d:'20 Jun'},
+  {g:'H',h:'UY',a:'ES',d:'26 Jun'},{g:'H',h:'CV',a:'SA',d:'26 Jun'},
+  {g:'I',h:'PT',a:'CD',d:'17 Jun'},{g:'I',h:'UZ',a:'CO',d:'17 Jun'},
+  {g:'I',h:'PT',a:'UZ',d:'23 Jun'},{g:'I',h:'CO',a:'CD',d:'23 Jun'},
+  {g:'I',h:'CO',a:'PT',d:'27 Jun'},{g:'I',h:'CD',a:'UZ',d:'27 Jun'},
+  {g:'J',h:'QA',a:'CH',d:'11 Jun'},{g:'J',h:'CA',a:'BA',d:'12 Jun'},
+  {g:'J',h:'CH',a:'BA',d:'18 Jun'},{g:'J',h:'CA',a:'QA',d:'18 Jun'},
+  {g:'J',h:'CH',a:'CA',d:'24 Jun'},{g:'J',h:'BA',a:'QA',d:'24 Jun'},
+  {g:'K',h:'DE',a:'CW',d:'13 Jun'},{g:'K',h:'CI',a:'EC',d:'13 Jun'},
+  {g:'K',h:'DE',a:'CI',d:'19 Jun'},{g:'K',h:'EC',a:'CW',d:'19 Jun'},
+  {g:'K',h:'CW',a:'CI',d:'25 Jun'},{g:'K',h:'EC',a:'DE',d:'25 Jun'},
+  {g:'L',h:'AR',a:'DZ',d:'16 Jun'},{g:'L',h:'AT',a:'JO',d:'16 Jun'},
+  {g:'L',h:'AR',a:'AT',d:'22 Jun'},{g:'L',h:'JO',a:'DZ',d:'22 Jun'},
+  {g:'L',h:'DZ',a:'AT',d:'27 Jun'},{g:'L',h:'JO',a:'AR',d:'27 Jun'}
+];
+
+/* ── LOGIC ── */
+const calcPts=(pH,pA,rH,rA)=>{
+  if(pH===null||pA===null||rH===null||rA===null)return 0;
+  const[ph,pa,rh,ra]=[pH,pA,rH,rA].map(x=>parseInt(x,10));
+  if(ph===rh&&pa===ra)return 5;
+  const ps=Math.sign(ph-pa),rs=Math.sign(rh-ra);
+  if(ps===rs)return Math.abs(ph-pa)===Math.abs(rh-ra)?3:2;
+  return 0;
+};
+const getSortedStandings=(teams,group)=>
+  Object.values(teams).filter(t=>t.group===group).sort((a,b)=>
+    b.pts!==a.pts?b.pts-a.pts:b.dg!==a.dg?b.dg-a.dg:b.gf!==a.gf?b.gf-a.gf:b.pg-a.pg);
+const rankThirds=ts=>[...ts].sort((a,b)=>
+  b.pts!==a.pts?b.pts-a.pts:b.dg!==a.dg?b.dg-a.dg:b.gf!==a.gf?b.gf-a.gf:b.pg-a.pg);
+
+const recalcStandings=matches=>{
+  const ft={};
+  Object.keys(TEAMS).forEach(c=>{
+    const gm=matchupsRaw.find(m=>m.h===c||m.a===c);
+    ft[c]={id:c,name:TEAMS[c].name,group:gm?gm.g:null,pj:0,pg:0,pe:0,pp:0,gf:0,gc:0,dg:0,pts:0,isQualified:false,groupRank:null,qualifiedAsThird:false};
+  });
+  matches.forEach(m=>{
+    if(m.stage==='GROUP'&&m.status==='FINISHED'&&m.homeScoreReal!==null&&m.awayScoreReal!==null){
+      const[ht,at,hs,as_]=[m.homeTeam,m.awayTeam,parseInt(m.homeScoreReal,10),parseInt(m.awayScoreReal,10)];
+      if(ft[ht]&&ft[at]){
+        ft[ht].pj++;ft[at].pj++;
+        ft[ht].gf+=hs;ft[ht].gc+=as_;ft[at].gf+=as_;ft[at].gc+=hs;
+        if(hs>as_){ft[ht].pg++;ft[ht].pts+=3;ft[at].pp++;}
+        else if(as_>hs){ft[at].pg++;ft[at].pts+=3;ft[ht].pp++;}
+        else{ft[ht].pe++;ft[ht].pts++;ft[at].pe++;ft[at].pts++;}
+        ft[ht].dg=ft[ht].gf-ft[ht].gc;ft[at].dg=ft[at].gf-ft[at].gc;
+      }
+    }
+  });
+  GROUPS.forEach(g=>{
+    getSortedStandings(ft,g).forEach((t,i)=>{
+      ft[t.id].groupRank=i+1;
+      if(i<2)ft[t.id].isQualified=true;
+    });
+  });
+  const pool=[];
+  GROUPS.forEach(g=>{const s=getSortedStandings(ft,g);if(s[2]&&s[2].pj>0)pool.push(ft[s[2].id]);});
+  rankThirds(pool).forEach((t,i)=>{if(i<8){ft[t.id].isQualified=true;ft[t.id].qualifiedAsThird=true;}});
+  return ft;
+};
+
+const getPointers=teams=>{
+  const p={winners:{},runnersUp:{},thirds:[]};
+  GROUPS.forEach(g=>{
+    const s=getSortedStandings(teams,g);
+    if(s[0])p.winners[g]=s[0].id;
+    if(s[1])p.runnersUp[g]=s[1].id;
+  });
+  p.thirds=rankThirds(Object.values(teams).filter(t=>t.qualifiedAsThird)).map(t=>t.id);
+  return p;
+};
+const resolveTeam=(src,ptr)=>{
+  if(!src)return null;
+  const t=src.charAt(0),v=src.substring(1);
+  if(t==='1')return ptr.winners[v]||null;
+  if(t==='2')return ptr.runnersUp[v]||null;
+  if(t==='T')return ptr.thirds[parseInt(v,10)-1]||null;
+  return null;
+};
+
+const R32=[
+  {id:'m73',hs:'2A',as:'2B',nid:'m89',np:'home',d:'28 Jun'},
+  {id:'m74',hs:'1E',as:'T1',nid:'m90',np:'home',d:'28 Jun'},
+  {id:'m75',hs:'1F',as:'2C',nid:'m89',np:'away',d:'29 Jun'},
+  {id:'m76',hs:'1C',as:'2F',nid:'m91',np:'home',d:'29 Jun'},
+  {id:'m77',hs:'1I',as:'T2',nid:'m90',np:'away',d:'30 Jun'},
+  {id:'m78',hs:'2E',as:'2I',nid:'m91',np:'away',d:'30 Jun'},
+  {id:'m79',hs:'1A',as:'T3',nid:'m92',np:'home',d:'01 Jul'},
+  {id:'m80',hs:'1L',as:'T4',nid:'m92',np:'away',d:'01 Jul'},
+  {id:'m81',hs:'1D',as:'T5',nid:'m94',np:'home',d:'02 Jul'},
+  {id:'m82',hs:'1G',as:'T6',nid:'m94',np:'away',d:'02 Jul'},
+  {id:'m83',hs:'2K',as:'2L',nid:'m93',np:'home',d:'02 Jul'},
+  {id:'m84',hs:'1H',as:'2J',nid:'m93',np:'away',d:'03 Jul'},
+  {id:'m85',hs:'1B',as:'T7',nid:'m96',np:'home',d:'03 Jul'},
+  {id:'m86',hs:'1J',as:'2H',nid:'m95',np:'home',d:'03 Jul'},
+  {id:'m87',hs:'1K',as:'T8',nid:'m96',np:'away',d:'03 Jul'},
+  {id:'m88',hs:'2D',as:'2G',nid:'m95',np:'away',d:'03 Jul'}
+];
+const KO=[
+  {id:'m89',stage:'ROUND_16',d:'04 Jul',nid:'m97',np:'home'},
+  {id:'m90',stage:'ROUND_16',d:'04 Jul',nid:'m97',np:'away'},
+  {id:'m91',stage:'ROUND_16',d:'05 Jul',nid:'m98',np:'home'},
+  {id:'m92',stage:'ROUND_16',d:'05 Jul',nid:'m98',np:'away'},
+  {id:'m93',stage:'ROUND_16',d:'06 Jul',nid:'m99',np:'home'},
+  {id:'m94',stage:'ROUND_16',d:'06 Jul',nid:'m99',np:'away'},
+  {id:'m95',stage:'ROUND_16',d:'07 Jul',nid:'m100',np:'home'},
+  {id:'m96',stage:'ROUND_16',d:'07 Jul',nid:'m100',np:'away'},
+  {id:'m97',stage:'QUARTER',d:'09 Jul',nid:'m101',np:'home'},
+  {id:'m98',stage:'QUARTER',d:'10 Jul',nid:'m101',np:'away'},
+  {id:'m99',stage:'QUARTER',d:'11 Jul',nid:'m102',np:'home'},
+  {id:'m100',stage:'QUARTER',d:'11 Jul',nid:'m102',np:'away'},
+  {id:'m101',stage:'SEMI',d:'14 Jul',nid:'m104',np:'home'},
+  {id:'m102',stage:'SEMI',d:'15 Jul',nid:'m104',np:'away'},
+  {id:'m104',stage:'FINAL',d:'19 Jul',nid:null,np:null}
+];
+
+const INIT_MATCHES=matchupsRaw.map((m,i)=>({
+  id:`m${i+1}`,stage:'GROUP',group:m.g,
+  homeTeam:m.h,awayTeam:m.a,
+  homeScoreReal:null,awayScoreReal:null,
+  status:'PENDING',date:m.d,winner:null,
+  nextMatchId:null,nextMatchPosition:null
+}));
+const INIT_TEAMS=Object.entries(TEAMS).reduce((acc,[c,t])=>{
+  const gm=matchupsRaw.find(m=>m.h===c||m.a===c);
+  acc[c]={id:c,name:t.name,group:gm?gm.g:null,pj:0,pg:0,pe:0,pp:0,gf:0,gc:0,dg:0,pts:0,isQualified:false,groupRank:null,qualifiedAsThird:false};
+  return acc;
+},{});
+
+const syncR32=(matches,ptr,useReal)=>{
+  const others=matches.filter(m=>m.stage!=='ROUND_32');
+  const r32=R32.map(tpl=>{
+    let ht=tpl.hs,at=tpl.as;
+    if(useReal){ht=resolveTeam(tpl.hs,ptr)||tpl.hs;at=resolveTeam(tpl.as,ptr)||tpl.as;}
+    const ex=matches.find(m=>m.id===tpl.id);
+    return{id:tpl.id,stage:'ROUND_32',group:null,homeTeam:ht,awayTeam:at,
+      homeScoreReal:ex?.homeScoreReal??null,awayScoreReal:ex?.awayScoreReal??null,
+      status:ex?.status||'PENDING',date:tpl.d,winner:ex?.winner||null,
+      nextMatchId:tpl.nid,nextMatchPosition:tpl.np};
+  });
+  return[...others,...r32];
+};
+const ensureKO=matches=>{
+  const ids=new Set(matches.map(m=>m.id));
+  const news=KO.filter(t=>!ids.has(t.id)).map(t=>({
+    id:t.id,stage:t.stage,group:null,homeTeam:null,awayTeam:null,
+    homeScoreReal:null,awayScoreReal:null,status:'PENDING',date:t.d,winner:null,
+    nextMatchId:t.nid,nextMatchPosition:t.np
+  }));
+  return[...matches,...news];
+};
+const propagate=matches=>{
+  const map={};matches.forEach(m=>map[m.id]={...m});
+  for(let i=73;i<=104;i++){
+    const cur=map[`m${i}`];if(!cur?.nextMatchId)continue;
+    const tgt=map[cur.nextMatchId];if(!tgt)continue;
+    const exp=cur.status==='FINISHED'?cur.winner:null;
+    const side=cur.nextMatchPosition;
+    const key=side==='home'?'homeTeam':'awayTeam';
+    if(tgt[key]!==exp){
+      tgt[key]=exp;
+      if(tgt.status==='FINISHED'){tgt.status='PENDING';tgt.homeScoreReal=null;tgt.awayScoreReal=null;tgt.winner=null;}
+    }
+  }
+  return Object.values(map);
+};
+
+/* ── STORAGE HOOK ── */
+const useStorage=()=>{
+  const[data,setData]=useState(()=>{
+    try{
+      const s=localStorage.getItem('quiniela_v5');
+      if(s){
+        const p=JSON.parse(s);
+        if(p&&Array.isArray(p.matches)&&p.matches.length>=INIT_MATCHES.length){
+          if(!p.teams)p.teams=recalcStandings(p.matches);
+          if(!p.matches.some(m=>m.stage==='ROUND_32')){
+            const ptr=getPointers(p.teams);
+            p.matches=syncR32(p.matches,ptr,false);
+          }
+          if(!p.matches.some(m=>m.stage==='FINAL'))p.matches=ensureKO(p.matches);
+          p.matches=propagate(p.matches);
+          return p;
+        }
+      }
+    }catch(e){console.error(e);}
+    const ptr={winners:{},runnersUp:{},thirds:[]};
+    return{
+      participants:[{id:'p1',name:'Yo (Admin)'}],
+      matches:propagate(ensureKO(syncR32(INIT_MATCHES,ptr,false))),
+      teams:INIT_TEAMS,predictions:{}
+    };
+  });
+
+  useEffect(()=>{try{localStorage.setItem('quiniela_v5',JSON.stringify(data));}catch(e){}},[data]);
+
+  const addParticipant=name=>{
+    setData(p=>({...p,participants:[...p.participants,{id:Date.now().toString(),name}]}));
+  };
+  const removeParticipant=id=>{
+    setData(p=>{
+      const np={...p.predictions};
+      Object.keys(np).forEach(mid=>{if(np[mid][id])delete np[mid][id];});
+      return{...p,participants:p.participants.filter(x=>x.id!==id),predictions:np};
+    });
+  };
+  const updatePrediction=(mid,pid,hs,as)=>{
+    setData(p=>({...p,predictions:{...p.predictions,[mid]:{...p.predictions[mid],[pid]:{home:hs,away:as}}}}));
+  };
+  const updateMatchResult=(mid,hs,as,status)=>{
+    setData(p=>{
+      const um=p.matches.map(m=>{
+        if(m.id!==mid)return m;
+        let w=null;
+        if(status==='FINISHED'&&hs!==null&&as!==null){
+          if(Number(hs)>Number(as))w=m.homeTeam;
+          else if(Number(as)>Number(hs))w=m.awayTeam;
+        }
+        return{...m,homeScoreReal:hs,awayScoreReal:as,status,winner:w};
+      });
+      const ut=recalcStandings(um);
+      const grpDone=um.filter(m=>m.stage==='GROUP').every(m=>m.status==='FINISHED');
+      const ptr=getPointers(ut);
+      return{...p,matches:propagate(ensureKO(syncR32(um,ptr,grpDone))),teams:ut};
+    });
+  };
+  return{...data,addParticipant,removeParticipant,updatePrediction,updateMatchResult};
+};
+
+/* ── ICONS ── */
+const IcoUsers=()=><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>;
+const IcoCal=()=><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>;
+const IcoTrophy=()=><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>;
+const IcoCheck=()=><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>;
+
+/* ── STYLES ── */
+const S={
+  page:{minHeight:'100vh',background:'#020617',color:'#e2e8f0',fontFamily:"'Poppins',sans-serif",paddingBottom:'80px'},
+  header:{background:'#020617',borderBottom:'1px solid #1e293b',position:'sticky',top:0,zIndex:50,boxShadow:'0 2px 10px rgba(0,0,0,.4)'},
+  headerInner:{maxWidth:1100,margin:'0 auto',padding:'0 16px',height:56,display:'flex',alignItems:'center',justifyContent:'space-between'},
+  logoBadge:{width:32,height:32,borderRadius:8,background:'linear-gradient(135deg,#22d3ee,#c026d3)',display:'flex',alignItems:'center',justifyContent:'center',fontWeight:900,color:'#fff',fontSize:13,fontFamily:"'Orbitron',sans-serif"},
+  navBtn:(active,accent)=>({display:'flex',alignItems:'center',gap:6,padding:'6px 10px',borderRadius:8,border:'none',cursor:'pointer',fontWeight:700,fontSize:13,fontFamily:"'Poppins',sans-serif",transition:'all .2s',background:active?'#1e293b':'transparent',color:active?(accent||'#22d3ee'):'#94a3b8'}),
+  main:{maxWidth:1100,margin:'0 auto',padding:'20px 16px'},
+  card:{background:'#0f172a',borderRadius:16,border:'1px solid #1e293b',overflow:'hidden'},
+  btn:(bg,col)=>({background:bg,color:col||'#fff',border:'none',borderRadius:8,padding:'8px 16px',fontWeight:700,cursor:'pointer',fontSize:13,fontFamily:"'Poppins',sans-serif",transition:'all .2s'}),
+  inp:{background:'#1e293b',border:'1px solid #334155',borderRadius:8,padding:'10px 14px',color:'#e2e8f0',fontSize:14,fontFamily:"'Poppins',sans-serif",outline:'none',width:'100%'},
+  phBtn:a=>({whiteSpace:'nowrap',padding:'8px 16px',borderRadius:10,border:'none',cursor:'pointer',fontWeight:700,fontSize:12,fontFamily:"'Orbitron',sans-serif",transition:'all .25s',background:a?'#22d3ee':'#0f172a',color:a?'#020617':'#64748b',boxShadow:a?'0 0 12px rgba(34,211,238,.35)':'none'}),
+  grpBtn:a=>({width:34,height:34,flexShrink:0,display:'flex',alignItems:'center',justifyContent:'center',borderRadius:8,border:'none',cursor:'pointer',fontWeight:900,fontSize:13,transition:'all .2s',background:a?'#c026d3':'#0f172a',color:a?'#fff':'#64748b'}),
+  scoreInp:{width:44,height:44,textAlign:'center',fontSize:20,fontWeight:900,background:'rgba(15,23,42,.8)',border:'1px solid #334155',borderRadius:8,color:'#fff',fontFamily:"'Orbitron',sans-serif",outline:'none'},
+  miniInp:{width:36,textAlign:'center',background:'rgba(15,23,42,.8)',border:'1px solid #334155',borderRadius:6,color:'#fff',fontWeight:700,fontSize:13,fontFamily:"'Orbitron',sans-serif",outline:'none',padding:'4px 2px'},
+};
+
+/* ── RANKING ── */
+const RankingView=({participants,matches,predictions})=>{
+  const ranking=useMemo(()=>{
+    const pm={};
+    participants.forEach(p=>pm[p.id]={...p,points:0,exact:0});
+    matches.filter(m=>m.status==='FINISHED').forEach(m=>{
+      participants.forEach(p=>{
+        const pr=(predictions[m.id]||{})[p.id];
+        if(pr&&pr.home!==''&&pr.away!==''){
+          const pts=calcPts(pr.home,pr.away,m.homeScoreReal,m.awayScoreReal);
+          pm[p.id].points+=pts;if(pts===5)pm[p.id].exact++;
+        }
+      });
+    });
+    return Object.values(pm).sort((a,b)=>b.points-a.points||b.exact-a.exact);
+  },[participants,matches,predictions]);
+
+  return(
+    <div style={{maxWidth:600,margin:'0 auto'}} className="animate-fade-in">
+      <div style={S.card}>
+        <div style={{background:'linear-gradient(135deg,#7c3aed,#c026d3)',padding:'24px 20px',textAlign:'center'}}>
+          <div style={{fontSize:40,marginBottom:4}}>🏆</div>
+          <h2 style={{fontWeight:900,fontSize:20,color:'#fff',letterSpacing:2,fontFamily:"'Orbitron',sans-serif"}}>TABLA DE POSICIONES</h2>
+        </div>
+        <div style={{padding:16}}>
+          {ranking.length===0
+            ?<p style={{textAlign:'center',color:'#475569',padding:'32px 0'}}>Agrega participantes para ver el ranking.</p>
+            :<>
+              <div style={{display:'flex',fontSize:11,fontWeight:700,color:'#475569',padding:'4px 12px',textTransform:'uppercase',letterSpacing:1,marginBottom:4}}>
+                <div style={{width:28}}>Pos</div><div style={{flex:1}}>Participante</div>
+                <div style={{width:60,textAlign:'center'}}>Exactos</div>
+                <div style={{width:60,textAlign:'right',color:'#22d3ee'}}>Pts</div>
+              </div>
+              {ranking.map((u,i)=>(
+                <div key={u.id} style={{display:'flex',alignItems:'center',background:'rgba(15,23,42,.6)',borderRadius:10,border:'1px solid #1e293b',padding:'12px',marginBottom:6}}>
+                  <div style={{width:28,fontWeight:900,fontSize:15,color:i===0?'#fbbf24':i===1?'#cbd5e1':i===2?'#d97706':'#475569'}}>{i+1}°</div>
+                  <div style={{flex:1,fontWeight:600,color:'#e2e8f0'}}>{u.name}</div>
+                  <div style={{width:60,textAlign:'center',color:'#64748b',fontSize:13}}>{u.exact}</div>
+                  <div style={{width:60,textAlign:'right',fontWeight:900,fontSize:20,color:'#22d3ee',fontFamily:"'Orbitron',sans-serif"}}>{u.points}</div>
+                </div>
+              ))}
+            </>
+          }
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ── PARTICIPANTS ── */
+const ParticipantsView=({participants,addParticipant,removeParticipant})=>{
+  const[name,setName]=useState('');
+  const handle=()=>{if(name.trim()){addParticipant(name.trim());setName('');}};
+  return(
+    <div style={{maxWidth:520,margin:'0 auto'}} className="animate-fade-in">
+      <h2 style={{fontWeight:900,fontSize:20,marginBottom:20,display:'flex',alignItems:'center',gap:8}}>
+        <span style={{color:'#22d3ee'}}><IcoUsers/></span>Participantes
+      </h2>
+      <div style={{display:'flex',gap:8,marginBottom:24}}>
+        <input style={S.inp} value={name} onChange={e=>setName(e.target.value)} onKeyDown={e=>e.key==='Enter'&&handle()} placeholder="Nombre del participante…"/>
+        <button style={{...S.btn('#22d3ee','#020617'),padding:'10px 18px'}} onClick={handle}>Agregar</button>
+      </div>
+      <div style={{display:'flex',flexDirection:'column',gap:8}}>
+        {participants.map(p=>(
+          <div key={p.id} style={{display:'flex',justifyContent:'space-between',alignItems:'center',background:'#0f172a',padding:'12px 16px',borderRadius:12,border:'1px solid #1e293b'}}>
+            <span style={{fontWeight:600,fontSize:15}}>{p.name}</span>
+            <button onClick={()=>removeParticipant(p.id)} style={{...S.btn('transparent'),color:'#f87171',fontSize:12,border:'1px solid rgba(248,113,113,.3)',padding:'4px 10px'}}>Eliminar</button>
+          </div>
+        ))}
+        {participants.length===0&&<div style={{textAlign:'center',padding:'40px 0',color:'#334155',border:'2px dashed #1e293b',borderRadius:12}}>Sin participantes aún.</div>}
+      </div>
+    </div>
+  );
+};
+
+/* ── MATCH PANEL ── */
+const MatchPanel=({match,participants,predictions,updatePrediction,updateMatchResult,onBack})=>{
+  const[rH,setRH]=useState(match.homeScoreReal??'');
+  const[rA,setRA]=useState(match.awayScoreReal??'');
+  const[status,setStatus]=useState(match.status);
+  const[toast,setToast]=useState(false);
+  const tH=TEAMS[match.homeTeam]||{name:getPlaceHolder(match.homeTeam)};
+  const tA=TEAMS[match.awayTeam]||{name:getPlaceHolder(match.awayTeam)};
+  const preds=predictions[match.id]||{};
+  const showT=()=>{setToast(true);setTimeout(()=>setToast(false),1500);};
+  const save=()=>{updateMatchResult(match.id,rH===''?null:rH,rA===''?null:rA,status);showT();};
+  const chgPred=(pid,side,val)=>{
+    const cur=preds[pid]||{home:'',away:''};
+    updatePrediction(match.id,pid,side==='home'?val:cur.home,side==='away'?val:cur.away);
+  };
+  const phLabel=PHASES.find(p=>p.id===match.stage)?.label||'';
+  return(
+    <div style={{maxWidth:760,margin:'0 auto',paddingBottom:40}} className="animate-fade-in">
+      <button onClick={onBack} style={{...S.btn('transparent'),color:'#22d3ee',marginBottom:16,padding:'6px 0',fontSize:13}}>← Volver a Partidos</button>
+      <div style={{...S.card,marginBottom:16,position:'relative'}}>
+        {status==='FINISHED'&&<div style={{position:'absolute',top:0,right:0,background:'#22c55e',fontSize:10,fontWeight:700,padding:'4px 10px',borderRadius:'0 12px 0 8px',color:'#052e16',letterSpacing:1}}>FINALIZADO</div>}
+        <div style={{padding:'20px 16px'}}>
+          <div style={{textAlign:'center',color:'#475569',fontSize:11,fontWeight:700,letterSpacing:2,textTransform:'uppercase',marginBottom:16}}>
+            {phLabel}{match.group?` · Grupo ${match.group}`:''} · {match.date}
+          </div>
+          <div style={{display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+            <div style={{flex:1,display:'flex',flexDirection:'column',alignItems:'center',gap:8}}>
+              <img src={getFlagUrl(match.homeTeam)} alt={tH.name} style={{width:72,height:48,objectFit:'cover',borderRadius:8,border:'2px solid #1e293b'}} onError={e=>e.target.src='https://placehold.co/80x50?text=🏳️'}/>
+              <span style={{fontWeight:700,fontSize:13,textAlign:'center',color:'#e2e8f0',maxWidth:90}}>{tH.name}</span>
+            </div>
+            <div style={{display:'flex',flexDirection:'column',alignItems:'center',gap:8,padding:'0 8px'}}>
+              <div style={{display:'flex',alignItems:'center',gap:6}}>
+                <input type="number" min="0" value={rH} onChange={e=>setRH(e.target.value)} style={S.scoreInp} placeholder="–"/>
+                <span style={{color:'#334155',fontWeight:900,fontFamily:"'Orbitron',sans-serif",fontSize:18}}>–</span>
+                <input type="number" min="0" value={rA} onChange={e=>setRA(e.target.value)} style={S.scoreInp} placeholder="–"/>
+              </div>
+              <div style={{display:'flex',gap:6}}>
+                <select value={status} onChange={e=>setStatus(e.target.value)} style={{background:'#1e293b',border:'1px solid #334155',borderRadius:6,color:'#e2e8f0',fontSize:11,padding:'4px 6px',fontFamily:"'Poppins',sans-serif"}}>
+                  <option value="PENDING">Pendiente</option>
+                  <option value="FINISHED">Finalizado</option>
+                </select>
+                <button onClick={save} style={{...S.btn('#c026d3'),fontSize:11,padding:'4px 12px'}}>Fijar</button>
+              </div>
+            </div>
+            <div style={{flex:1,display:'flex',flexDirection:'column',alignItems:'center',gap:8}}>
+              <img src={getFlagUrl(match.awayTeam)} alt={tA.name} style={{width:72,height:48,objectFit:'cover',borderRadius:8,border:'2px solid #1e293b'}} onError={e=>e.target.src='https://placehold.co/80x50?text=🏳️'}/>
+              <span style={{fontWeight:700,fontSize:13,textAlign:'center',color:'#e2e8f0',maxWidth:90}}>{tA.name}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div style={S.card}>
+        <div style={{padding:'16px 16px 12px',display:'flex',justifyContent:'space-between',alignItems:'center',borderBottom:'1px solid #1e293b'}}>
+          <h3 style={{fontWeight:700,fontSize:16,color:'#22d3ee'}}>Vaticinios</h3>
+          {toast&&<span style={{color:'#4ade80',fontSize:12,fontWeight:700,display:'flex',alignItems:'center',gap:4}} className="animate-pulse"><IcoCheck/> Guardado</span>}
+        </div>
+        <div style={{padding:12,display:'flex',flexDirection:'column',gap:6}}>
+          {participants.length===0
+            ?<p style={{color:'#475569',textAlign:'center',padding:'16px 0',fontSize:13}}>Ve a Participantes para agregar amigos.</p>
+            :participants.map((p,i)=>{
+              const pr=preds[p.id]||{home:'',away:''};
+              const pts=status==='FINISHED'?calcPts(pr.home,pr.away,match.homeScoreReal,match.awayScoreReal):null;
+              return(
+                <div key={p.id} style={{display:'flex',alignItems:'center',background:'rgba(15,23,42,.7)',borderRadius:8,border:'1px solid #1e293b',padding:'8px 10px',gap:8}}>
+                  <span style={{flex:1,fontWeight:600,fontSize:13,color:'#e2e8f0',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{p.name}</span>
+                  <div style={{display:'flex',alignItems:'center',gap:4}}>
+                    <img src={getFlagUrl(match.homeTeam)} style={{width:18,height:12,objectFit:'cover',borderRadius:2}} alt=""/>
+                    <input type="number" min="0" value={pr.home} tabIndex={i*2+1} onChange={e=>chgPred(p.id,'home',e.target.value)} onBlur={showT} style={S.miniInp}/>
+                    <span style={{color:'#334155',fontWeight:700,fontSize:11}}>–</span>
+                    <input type="number" min="0" value={pr.away} tabIndex={i*2+2} onChange={e=>chgPred(p.id,'away',e.target.value)} onBlur={showT} style={S.miniInp}/>
+                    <img src={getFlagUrl(match.awayTeam)} style={{width:18,height:12,objectFit:'cover',borderRadius:2}} alt=""/>
+                  </div>
+                  <div style={{minWidth:52,textAlign:'right'}}>
+                    {pts!==null
+                      ?<span style={{fontSize:11,fontWeight:900,fontFamily:"'Orbitron',sans-serif",padding:'2px 6px',borderRadius:6,background:pts===5?'rgba(34,197,94,.15)':pts>0?'rgba(34,211,238,.15)':'#1e293b',color:pts===5?'#4ade80':pts>0?'#22d3ee':'#475569',border:`1px solid ${pts===5?'rgba(34,197,94,.3)':pts>0?'rgba(34,211,238,.3)':'transparent'}`}}>{pts>0?'+':''}{pts}</span>
+                      :<span style={{color:'#334155',fontSize:12}}>–</span>
+                    }
+                  </div>
+                </div>
+              );
+            })
+          }
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* ── MATCHES VIEW ── */
+const MatchesView=({matches,onSelect})=>{
+  const[phase,setPhase]=useState('GROUP');
+  const[group,setGroup]=useState('A');
+  const filtered=useMemo(()=>matches.filter(m=>phase==='GROUP'?m.stage==='GROUP'&&m.group===group:m.stage===phase),[matches,phase,group]);
+  return(
+    <div className="animate-fade-in">
+      <div style={{background:'#0f172a',borderRadius:14,padding:'10px',marginBottom:16,border:'1px solid #1e293b'}}>
+        <div style={{display:'flex',gap:6,overflowX:'auto',paddingBottom:2}} className="scrollbar-hide">
+          {PHASES.map(ph=><button key={ph.id} onClick={()=>setPhase(ph.id)} style={S.phBtn(phase===ph.id)}>{ph.label}</button>)}
+        </div>
+        {phase==='GROUP'&&(
+          <div style={{display:'flex',gap:5,marginTop:8,paddingTop:8,borderTop:'1px solid #1e293b',overflowX:'auto'}} className="scrollbar-hide">
+            {GROUPS.map(g=><button key={g} onClick={()=>setGroup(g)} style={S.grpBtn(group===g)}>{g}</button>)}
+          </div>
+        )}
+      </div>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(200px,1fr))',gap:12}}>
+        {filtered.map(m=>{
+          const tH=TEAMS[m.homeTeam]||{name:getPlaceHolder(m.homeTeam)};
+          const tA=TEAMS[m.awayTeam]||{name:getPlaceHolder(m.awayTeam)};
+          const done=m.status==='FINISHED';
+          return(
+            <button key={m.id} onClick={()=>onSelect(m)}
+              style={{background:'rgba(15,23,42,.7)',border:'1px solid #1e293b',borderRadius:14,padding:'14px 12px',cursor:'pointer',transition:'all .2s',display:'flex',flexDirection:'column',alignItems:'center',gap:8,outline:'none'}}
+              onMouseEnter={e=>{e.currentTarget.style.borderColor=done?'#1e293b':'#22d3ee';e.currentTarget.style.transform='translateY(-2px)';}}
+              onMouseLeave={e=>{e.currentTarget.style.borderColor='#1e293b';e.currentTarget.style.transform='translateY(0)';}}>
+              <span style={{fontSize:10,fontWeight:700,color:'#475569',letterSpacing:2,textTransform:'uppercase',fontFamily:"'Orbitron',sans-serif"}}>{m.date}</span>
+              <div style={{display:'flex',alignItems:'center',width:'100%',justifyContent:'space-between'}}>
+                <div style={{display:'flex',flexDirection:'column',alignItems:'center',flex:1,gap:4}}>
+                  <img src={getFlagUrl(m.homeTeam)} alt={tH.name} style={{width:52,height:36,objectFit:'cover',borderRadius:6,border:'1px solid #1e293b'}} onError={e=>e.target.src='https://placehold.co/80x50?text=🏳️'}/>
+                  <span style={{fontSize:11,fontWeight:700,color:'#cbd5e1',maxWidth:70,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{tH.name}</span>
+                </div>
+                <div style={{padding:'0 4px'}}>
+                  {done
+                    ?<span style={{fontWeight:900,fontSize:16,color:'#22d3ee',fontFamily:"'Orbitron',sans-serif",background:'rgba(15,23,42,.8)',padding:'4px 8px',borderRadius:6,border:'1px solid #1e293b'}}>{m.homeScoreReal}–{m.awayScoreReal}</span>
+                    :<span style={{fontWeight:900,fontSize:18,color:'#334155',fontFamily:"'Orbitron',sans-serif"}}>VS</span>
+                  }
+                </div>
+                <div style={{display:'flex',flexDirection:'column',alignItems:'center',flex:1,gap:4}}>
+                  <img src={getFlagUrl(m.awayTeam)} alt={tA.name} style={{width:52,height:36,objectFit:'cover',borderRadius:6,border:'1px solid #1e293b'}} onError={e=>e.target.src='https://placehold.co/80x50?text=🏳️'}/>
+                  <span style={{fontSize:11,fontWeight:700,color:'#cbd5e1',maxWidth:70,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{tA.name}</span>
+                </div>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+      {filtered.length===0&&<div style={{textAlign:'center',padding:'60px 20px',background:'rgba(15,23,42,.5)',borderRadius:16,border:'2px dashed #1e293b',color:'#334155'}}>No hay partidos en esta fase todavía.</div>}
+    </div>
+  );
+};
+
+/* ── APP ── */
+const App=()=>{
+  const{participants,matches,predictions,addParticipant,removeParticipant,updateMatchResult,updatePrediction}=useStorage();
+  const[view,setView]=useState('matches');
+  const[sel,setSel]=useState(null);
+  const nav=v=>{setView(v);setSel(null);};
+  return(
+    <div style={{minHeight:'100vh',background:'#020617',color:'#e2e8f0',fontFamily:"'Poppins',sans-serif",paddingBottom:80}}>
+      <header style={{background:'#020617',borderBottom:'1px solid #1e293b',position:'sticky',top:0,zIndex:50,boxShadow:'0 2px 10px rgba(0,0,0,.4)'}}>
+        <div style={{maxWidth:1100,margin:'0 auto',padding:'0 16px',height:56,display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+          <div style={{display:'flex',alignItems:'center',gap:8,cursor:'pointer'}} onClick={()=>nav('matches')}>
+            <div style={S.logoBadge}>26</div>
+            <h1 style={{fontWeight:900,fontSize:15,fontFamily:"'Orbitron',sans-serif"}}>QUINIELA <span style={{color:'#22d3ee'}}>MUNDIAL</span></h1>
+          </div>
+          <nav style={{display:'flex',gap:2}}>
+            <button onClick={()=>nav('matches')} style={S.navBtn(view==='matches'&&!sel,'#22d3ee')}><IcoCal/><span>Partidos</span></button>
+            <button onClick={()=>nav('participants')} style={S.navBtn(view==='participants'&&!sel,'#22d3ee')}><IcoUsers/><span>Amigos</span></button>
+            <button onClick={()=>nav('ranking')} style={S.navBtn(view==='ranking'&&!sel,'#c026d3')}><IcoTrophy/><span>Ranking</span></button>
+          </nav>
+        </div>
+      </header>
+      <main style={{maxWidth:1100,margin:'0 auto',padding:'20px 16px'}}>
+        {sel
+          ?<MatchPanel match={sel} participants={participants} predictions={predictions} updatePrediction={updatePrediction} updateMatchResult={updateMatchResult} onBack={()=>setSel(null)}/>
+          :view==='ranking'?<RankingView participants={participants} matches={matches} predictions={predictions}/>
+          :view==='participants'?<ParticipantsView participants={participants} addParticipant={addParticipant} removeParticipant={removeParticipant}/>
+          :<MatchesView matches={matches} onSelect={setSel}/>
+        }
+      </main>
+    </div>
+  );
+};
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+
+<script>
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('./sw.js',{scope:'./'})
+      .then(r=>console.log('[SW] registrado:',r.scope))
+      .catch(e=>console.warn('[SW] error:',e));
+  });
+}
+</script>
+</body>
+</html>
